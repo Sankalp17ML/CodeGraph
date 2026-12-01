@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# CodeGraph local state & data (do not commit repositories/indexes)
+.codegraph/
+backend/.codegraph/
+data/
+!backend/data/fixtures/
+!backend/data/fixtures/**
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+*.log
+npm-debug.log*
+
+# Editors & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

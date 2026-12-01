@@ -1,0 +1,34 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      CODEGRAPH_EMBEDDING_DEVICE: cpu
+      CODEGRAPH_EMBEDDING_MODEL: ${CODEGRAPH_EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
+      CODEGRAPH_LLM_PROVIDER: ${CODEGRAPH_LLM_PROVIDER:-mock}
+      CODEGRAPH_LLM_BASE_URL: ${CODEGRAPH_LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      CODEGRAPH_LLM_MODEL: ${CODEGRAPH_LLM_MODEL:-qwen2.5-coder:7b}
+      CODEGRAPH_LLM_API_KEY: ${CODEGRAPH_LLM_API_KEY:-}
+      CODEGRAPH_DATA_DIR: /data/.codegraph
+    volumes:
+      - codegraph_data:/data/.codegraph
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  codegraph_data:

@@ -1,0 +1,66 @@
+[
+  {
+    "id": "q1_auth_impl",
+    "category": "semantic_search",
+    "question": "Where is user password hashing and authentication implemented?",
+    "expected_symbols": ["hash_password", "authenticate"],
+    "expected_files": ["auth/handlers.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q2_login_flow",
+    "category": "execution_flow",
+    "question": "What does login do to authenticate a user and issue a token?",
+    "expected_symbols": ["login", "authenticate", "create_token"],
+    "expected_files": ["auth/handlers.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q3_retry_logic",
+    "category": "code_explanation",
+    "question": "Explain the retry function with exponential backoff.",
+    "expected_symbols": ["retry"],
+    "expected_files": ["utils/helpers.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q4_user_model",
+    "category": "change_impact",
+    "question": "Which class defines User account fields and active status?",
+    "expected_symbols": ["User"],
+    "expected_files": ["auth/models.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q5_config",
+    "category": "dependency",
+    "question": "Where is application Config or Settings defined?",
+    "expected_symbols": ["Config", "Settings"],
+    "expected_files": ["utils/config.py", "auth/models.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q6_email_validation",
+    "category": "semantic_search",
+    "question": "How is email format validated in utils?",
+    "expected_symbols": ["validate_email"],
+    "expected_files": ["utils/helpers.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q7_docs",
+    "category": "documentation",
+    "question": "What does the sample repository README describe?",
+    "expected_symbols": [],
+    "expected_files": ["README.md"],
+    "should_abstain": false
+  },
+  {
+    "id": "q8_abstention_k8s",
+    "category": "abstention",
+    "question": "How are Kubernetes Helm charts and Ingress TLS certificates deployed?",
+    "expected_symbols": [],
+    "expected_files": [],
+    "should_abstain": true
+  }
+]
