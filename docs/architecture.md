@@ -1,45 +1,61 @@
 # CodeGraph Architecture
 
-CodeGraph is structured as a **modular monolith**: a single FastAPI backend with cleanly separated internal packages, local SQLite + FAISS + NetworkX persistence, and a React + TypeScript + `3d-force-graph` frontend.
+CodeGraph is a CPU-first codebase intelligence application combining repository ingestion, AST parsing, code-aware chunking, hybrid dense + sparse retrieval, a code relationship graph, and strictly grounded LLM generation with verifiable source citations.
 
-## Component Overview
+## Repository Layout
 
 ```text
-React + TypeScript UI (Sidebar · Chat / 3D+2D Graph · Source Inspector)
-        │  HTTP / JSON (/api/v1)
-        ▼
-FastAPI Service (app/main.py, app/api/routes.py)
-  ├── Core (app/core/): Pydantic Settings (.env) + structlog
-  ├── Ingestion (app/ingestion/): discovery, ignore rules, safe ZIP extraction, inventory
-  ├── Parsing (app/parsing/): Python AST parser (CodeParser protocol, no code execution)
-  ├── Chunking (app/chunking/): function, method, class, module, doc-section, fallback chunks
-  ├── Embeddings (app/embeddings/): EmbeddingProvider (CPU SentenceTransformers + Hash)
-  ├── Indexing (app/indexing/): FAISSIndex (Flat/IVF/HNSW + .meta.json validation) + Indexer
-  ├── Retrieval (app/retrieval/):
-  │     ├── HybridRetriever (BM25 + FAISS, RRF/linear fusion, SearchFilters)
-  │     ├── CodeGraph (NetworkX: CONTAINS, IMPORTS, CALLS, INHERITS, TESTS + bounded BFS)
-  │     └── RetrievalOrchestrator (seed search + reranking + graph expansion + diagnostics)
-  ├── Generation (app/generation/): token-budgeted context, provider-neutral LLM, citation verifier
-  └── Storage (app/storage.py): SQLite (repositories, chunks, indexing_jobs)
+CodeGraph/
+├── backend/
+│   ├── main.py          # FastAPI application and HTTP endpoints
+│   ├── config.py        # Typed Pydantic Settings and structured logging
+│   ├── ingestion.py     # File discovery, ignore filters, inventory, safe ZIP extraction
+│   ├── parser.py        # Static Python AST parser (never executes indexed code)
+│   ├── chunker.py       # Code-aware module/class/function/doc/fallback chunking
+│   ├── embeddings.py    # CPU SentenceTransformer & deterministic Hash fallback
+│   ├── vector_store.py  # FAISS vector index with dimension/model metadata checks
+│   ├── graph.py         # NetworkX relationship graph & bounded multi-hop expansion
+│   ├── retrieval.py     # BM25 + FAISS RRF/linear hybrid retriever, reranker & metrics
+│   ├── generator.py     # Token-budgeted context, OpenAI-compatible/Mock LLM, citations
+│   ├── database.py      # SQLite metadata & chunk provenance storage
+│   └── schemas.py       # Pydantic API request/response schemas
+├── frontend/
+│   ├── src/
+│   │   ├── App.tsx                    # Main workspace shell & sidebar
+│   │   ├── api.ts                     # Typed API client & response models
+│   │   ├── components/
+│   │   │   ├── Chat.tsx               # Grounded Q&A, evidence cards & retrieval controls
+│   │   │   ├── CodeViewer.tsx         # Source file & line-highlighted inspector
+│   │   │   └── KnowledgeGraph.tsx     # 3D WebGL force graph + interactive 2D Canvas fallback
+│   │   ├── App.test.tsx               # Frontend integration tests
+│   │   ├── main.tsx                   # React entrypoint
+│   │   └── styles.css                 # Warm white/yellow/orange theme
+│   └── package.json
+├── tests/
+│   ├── test_ingestion.py
+│   ├── test_parser.py
+│   ├── test_retrieval.py
+│   └── test_graph.py
+├── data/
+│   ├── repositories/    # Extracted ZIP uploads
+│   └── indexes/         # Saved FAISS indexes (.faiss, .pkl, .meta.json) & graphs
+└── docs/
+    └── architecture.md
 ```
 
-## Core Identifiers & Provenance
+## End-to-End Pipelines
 
-| Identifier | Purpose |
-|---|---|
-| `repository_id` | Stable 8-char ID for a registered repository |
-| `revision_id` | Git commit hash or deterministic SHA256 `content_fingerprint` |
-| `file_path` | Repository-relative POSIX path |
-| `symbol_name` | Function, method, class, module, or doc section name |
-| `chunk_id` | Deterministic SHA256 prefix over `(file_path, symbol_name, content)` |
+### 1. Indexing Pipeline
+1. **Ingestion (`ingestion.py`)**: Discovers text source files while honoring `.gitignore`, skipping binaries/large blobs, and enforcing traversal/symlink/size/count/depth guards on uploaded `.zip` archives.
+2. **Parsing & Chunking (`parser.py`, `chunker.py`)**: Parses Python files safely via `ast.parse` without importing or executing repository code, then emits deterministic `module`, `class`, `function`, `method`, `documentation`, and `fallback` chunks with full `(repository_id, revision_id, file_path, symbol_name, line_start, line_end)` provenance.
+3. **Embeddings & Storage (`embeddings.py`, `vector_store.py`, `database.py`)**: Computes L2-normalized CPU embeddings, writes vectors to `data/indexes/<repo_id>.faiss` plus `.meta.json` (model/dimension guardrails), and persists chunks and repository metadata in `data/codegraph.db`.
+4. **Knowledge Graph (`graph.py`)**: Builds a directed NetworkX graph with `CONTAINS`, `IMPORTS`, `INHERITS`, `CALLS`, and `TESTS` edges annotated with confidence scores and provenance reasons, saved to `data/indexes/<repo_id>.graph.json`.
 
-Every retrieved chunk and citation carries `repository_id`, `revision_id`, `file_path`, `line_start`, `line_end`, and `source_reason`.
+### 2. Query & Grounded Answer Pipeline
+1. **Hybrid Search (`retrieval.py`)**: Runs FAISS cosine similarity and code-tokenized `BM25Okapi` in parallel, combining scores via Reciprocal Rank Fusion (`rrf`) or linear weighted fusion, with metadata filtering (`language`, `chunk_type`, `file_path`, `is_test`).
+2. **Graph Expansion & Reranking (`retrieval.py`, `graph.py`)**: Applies lexical overlap reranking and bounded BFS expansion (`max_hops`, `max_expansion_nodes`) over `CodeGraph` to surface callers, callees, and parent definitions.
+3. **Context Assembly & Generation (`generator.py`)**: Packs top evidence within a token budget, prompts the configured provider (`mock` offline default or `openai_compatible` local/remote endpoint), and runs citation verification to ensure every `[citation: chunk_id]` maps to retrieved chunks at the repository's active revision—abstaining cleanly when evidence is missing.
 
-## Security & Privacy Boundaries
-
-1. **No arbitrary code execution**: Parsing uses Python's `ast.parse` only; repository files are never imported or executed.
-2. **ZIP upload safeguards**: `safe_extract_zip` rejects `..` traversal, absolute paths, drive letters, symlinks, excessive nesting depth, excessive file count, and expanded archive bombs before moving from staging.
-3. **Path containment**: Local paths can be constrained via `CODEGRAPH_PERMITTED_ROOTS`, system directories (`/etc`, `/proc`, `/sys`, `/dev`, `/root`, `/boot`) are rejected, and `/file` validates `target.is_relative_to(repo_root)`.
-4. **Secret & artifact exclusion**: `.env*`, `*.pem`, `*.key`, `secrets*`, `credentials*`, `.git`, virtualenvs, caches, and build directories are ignored by default.
-5. **Explicit external data flow**: `CODEGRAPH_LLM_PROVIDER` defaults to `mock` (100% local/offline). Source snippets are only sent to an LLM endpoint if the user configures `openai_compatible` and `CODEGRAPH_LLM_BASE_URL`.
-6. **Clean deletion**: `DELETE /api/v1/repositories/{id}` deletes SQLite rows (chunks + jobs + repo), `.faiss`/`.ids.pkl`/`.meta.json`/`.graph.json` files, and extracted ZIP directories.
+### 3. Frontend Integration (`frontend/`)
+- Vite proxies `/api/*` directly to `http://127.0.0.1:8000` (avoiding IPv6 `::1` localhost mismatches).
+- `KnowledgeGraph.tsx` attempts `3d-force-graph` (WebGL) first and automatically falls back to an interactive 2D Canvas force/circular renderer + node inspector if WebGL is unavailable in the browser.

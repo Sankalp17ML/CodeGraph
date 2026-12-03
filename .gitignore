@@ -23,12 +23,15 @@ env/
 *.pem
 *.key
 
-# CodeGraph local state & data (do not commit repositories/indexes)
+# CodeGraph local state & data (do not commit repositories/indexes/db)
 .codegraph/
-backend/.codegraph/
-data/
-!backend/data/fixtures/
-!backend/data/fixtures/**
+data/*
+!data/repositories/
+!data/indexes/
+data/repositories/*
+!data/repositories/.gitkeep
+data/indexes/*
+!data/indexes/.gitkeep
 
 # Node / Frontend
 frontend/node_modules/
