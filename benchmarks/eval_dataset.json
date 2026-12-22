@@ -1,0 +1,322 @@
+[
+  {
+    "id": "q01",
+    "category": "ingestion_security",
+    "question": "How are uploaded ZIP archives checked against path traversal, symlinks, file count, and nesting depth?",
+    "expected_symbols": ["safe_extract_zip", "_validate_member_path"],
+    "expected_files": ["backend/ingestion.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q02",
+    "category": "ingestion_discovery",
+    "question": "How does repository file discovery apply .gitignore rules and skip binary or oversized files?",
+    "expected_symbols": ["discover_files", "should_ignore", "get_ignore_patterns"],
+    "expected_files": ["backend/ingestion.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q03",
+    "category": "ingestion_inventory",
+    "question": "How is a deterministic content fingerprint computed for a discovered repository inventory?",
+    "expected_symbols": ["compute_content_fingerprint", "build_inventory"],
+    "expected_files": ["backend/ingestion.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q04",
+    "category": "parser",
+    "question": "How does CodeGraph statically parse Python functions, classes, imports, and call edges without executing code?",
+    "expected_symbols": ["PythonParser", "parse_file", "_extract_call_targets"],
+    "expected_files": ["backend/parser.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q05",
+    "category": "parser",
+    "question": "How does the Python parser identify whether a module or symbol belongs to a test file?",
+    "expected_symbols": ["_is_test_path"],
+    "expected_files": ["backend/parser.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q06",
+    "category": "chunker",
+    "question": "How are deterministic chunk identifiers generated from repository revision, file path, symbol, and line numbers?",
+    "expected_symbols": ["generate_chunk_id"],
+    "expected_files": ["backend/chunker.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q07",
+    "category": "chunker",
+    "question": "How are Markdown documentation files split by headings into documentation chunks?",
+    "expected_symbols": ["chunk_documentation"],
+    "expected_files": ["backend/chunker.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q08",
+    "category": "chunker",
+    "question": "How are non-Python source files split into fixed-line overlapping fallback chunks?",
+    "expected_symbols": ["chunk_fallback"],
+    "expected_files": ["backend/chunker.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q09",
+    "category": "embeddings",
+    "question": "How does CodeGraph create CPU SentenceTransformer embeddings or fall back to deterministic hash embeddings?",
+    "expected_symbols": ["SentenceTransformerProvider", "HashEmbeddingProvider", "create_embedding_provider"],
+    "expected_files": ["backend/embeddings.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q10",
+    "category": "vector_store",
+    "question": "How does FAISSIndex validate embedding dimensions and model metadata when loading a saved index?",
+    "expected_symbols": ["FAISSIndex", "load", "IndexMetadataMismatchError"],
+    "expected_files": ["backend/vector_store.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q11",
+    "category": "vector_store",
+    "question": "How does Indexer chunk a repository, compute embeddings, and persist the FAISS index and SQLite chunks?",
+    "expected_symbols": ["Indexer", "index_repository"],
+    "expected_files": ["backend/vector_store.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q12",
+    "category": "graph",
+    "question": "How does CodeGraph build CONTAINS, IMPORTS, INHERITS, CALLS, and TESTS edges with confidence scores?",
+    "expected_symbols": ["CodeGraph", "add_chunks", "_resolve_call_target"],
+    "expected_files": ["backend/graph.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q13",
+    "category": "graph",
+    "question": "How does bounded breadth-first graph expansion traverse neighbors within max hops and node limits?",
+    "expected_symbols": ["expand_bounded"],
+    "expected_files": ["backend/graph.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q14",
+    "category": "graph",
+    "question": "How are callers, callees, and shortest import paths queried on the dependency graph?",
+    "expected_symbols": ["get_callers", "get_callees", "get_import_paths"],
+    "expected_files": ["backend/graph.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q15",
+    "category": "retrieval",
+    "question": "How does the BM25 code tokenizer split snake_case and camelCase identifiers?",
+    "expected_symbols": ["tokenize_code"],
+    "expected_files": ["backend/retrieval.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q16",
+    "category": "retrieval",
+    "question": "How does HybridRetriever combine FAISS dense vector search and BM25 scores using Reciprocal Rank Fusion?",
+    "expected_symbols": ["HybridRetriever", "search", "_fuse_rrf"],
+    "expected_files": ["backend/retrieval.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q17",
+    "category": "retrieval",
+    "question": "How does LexicalOverlapReranker rescore retrieved chunks using symbol, path, and body token overlap?",
+    "expected_symbols": ["LexicalOverlapReranker", "rerank"],
+    "expected_files": ["backend/retrieval.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q18",
+    "category": "retrieval",
+    "question": "How does RetrievalOrchestrator coordinate hybrid search, reranking, and bounded graph expansion?",
+    "expected_symbols": ["RetrievalOrchestrator", "retrieve"],
+    "expected_files": ["backend/retrieval.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q19",
+    "category": "retrieval",
+    "question": "How are Recall@k, MRR, and nDCG@k calculated in the retrieval evaluation module?",
+    "expected_symbols": ["evaluate_retrieval_mode", "recall_at_k", "reciprocal_rank", "ndcg_at_k"],
+    "expected_files": ["backend/retrieval.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q20",
+    "category": "generation",
+    "question": "How does assemble_context pack retrieved chunks within the maximum token budget without duplicating chunk IDs?",
+    "expected_symbols": ["assemble_context", "estimate_tokens", "build_prompt"],
+    "expected_files": ["backend/generator.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q21",
+    "category": "generation",
+    "question": "How are citation references extracted, checked against revision IDs, and stripped if unverified?",
+    "expected_symbols": ["extract_citations", "verify_citations"],
+    "expected_files": ["backend/generator.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q22",
+    "category": "generation",
+    "question": "How does RAGPipeline execute retrieval, prompt building, LLM generation, citation checks, and abstention?",
+    "expected_symbols": ["RAGPipeline", "query", "create_rag_pipeline"],
+    "expected_files": ["backend/generator.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q23",
+    "category": "generation",
+    "question": "How does OpenAICompatibleProvider send chat completion requests to NVIDIA NIM or Ollama endpoints?",
+    "expected_symbols": ["OpenAICompatibleProvider", "create_llm_provider"],
+    "expected_files": ["backend/generator.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q24",
+    "category": "voice",
+    "question": "How does VoiceSynthesizer strip citations for speech and synthesize WAV audio using Kyutai Pocket TTS?",
+    "expected_symbols": ["VoiceSynthesizer", "clean_text_for_speech", "decode_audio_to_wav"],
+    "expected_files": ["backend/generator.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q25",
+    "category": "database",
+    "question": "How does Storage initialize SQLite tables and persist repositories, indexing jobs, chunks, and chat turns?",
+    "expected_symbols": ["Storage", "_init_db", "save_chunks", "save_chat_turn"],
+    "expected_files": ["backend/database.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q26",
+    "category": "config",
+    "question": "Where are CPU-first defaults, ZIP upload limits, and NVIDIA/LLM environment settings defined?",
+    "expected_symbols": ["Settings", "get_settings"],
+    "expected_files": ["backend/config.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q27",
+    "category": "api",
+    "question": "How does the API validate local repository paths against forbidden system directories and permitted roots?",
+    "expected_symbols": ["_validate_local_repo_path", "create_repository"],
+    "expected_files": ["backend/main.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q28",
+    "category": "api",
+    "question": "How does the /repositories/upload endpoint stream a ZIP upload, enforce max upload size, and run safe extraction?",
+    "expected_symbols": ["upload_repository_zip"],
+    "expected_files": ["backend/main.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q29",
+    "category": "api",
+    "question": "How do the graph HTTP endpoints filter subgraphs by node ID, hop depth, edge type, or search query?",
+    "expected_symbols": ["get_repository_graph", "get_graph_node_detail"],
+    "expected_files": ["backend/main.py"],
+    "should_abstain": false
+  },
+  {
+    "id": "q30",
+    "category": "frontend",
+    "question": "How does the frontend render the 3D WebGL dependency graph with an automatic 2D Canvas fallback?",
+    "expected_symbols": [],
+    "expected_files": ["frontend/src/components/KnowledgeGraph.tsx"],
+    "should_abstain": false
+  },
+  {
+    "id": "q31",
+    "category": "frontend",
+    "question": "How does the Ask AI chat component display citations, evidence cards, and Read Aloud controls?",
+    "expected_symbols": [],
+    "expected_files": ["frontend/src/components/Chat.tsx"],
+    "should_abstain": false
+  },
+  {
+    "id": "q32",
+    "category": "frontend",
+    "question": "How does CodeViewer highlight cited line ranges and render inbound and outbound file dependencies?",
+    "expected_symbols": [],
+    "expected_files": ["frontend/src/components/CodeViewer.tsx"],
+    "should_abstain": false
+  },
+  {
+    "id": "q33",
+    "category": "abstention",
+    "question": "How does CodeGraph configure Redis cluster caching for vector query results?",
+    "expected_symbols": [],
+    "expected_files": [],
+    "should_abstain": true
+  },
+  {
+    "id": "q34",
+    "category": "abstention",
+    "question": "Where are Kubernetes Helm charts and Terraform deployment manifests defined?",
+    "expected_symbols": [],
+    "expected_files": [],
+    "should_abstain": true
+  },
+  {
+    "id": "q35",
+    "category": "abstention",
+    "question": "How does the GraphQL subscription resolver stream live indexing progress to clients?",
+    "expected_symbols": [],
+    "expected_files": [],
+    "should_abstain": true
+  },
+  {
+    "id": "q36",
+    "category": "abstention",
+    "question": "Where is Stripe webhook signature verification implemented for billing events?",
+    "expected_symbols": [],
+    "expected_files": [],
+    "should_abstain": true
+  },
+  {
+    "id": "q37",
+    "category": "abstention",
+    "question": "How are Rust and Java source files parsed using tree-sitter grammars?",
+    "expected_symbols": [],
+    "expected_files": [],
+    "should_abstain": true
+  },
+  {
+    "id": "q38",
+    "category": "abstention",
+    "question": "Where is OAuth2 JWT refresh token rotation and user session revocation implemented?",
+    "expected_symbols": [],
+    "expected_files": [],
+    "should_abstain": true
+  },
+  {
+    "id": "q39",
+    "category": "abstention",
+    "question": "How does CodeGraph dispatch distributed indexing tasks to Celery workers over RabbitMQ?",
+    "expected_symbols": [],
+    "expected_files": [],
+    "should_abstain": true
+  },
+  {
+    "id": "q40",
+    "category": "abstention",
+    "question": "Where are PostgreSQL Alembic database migrations for user roles and permissions stored?",
+    "expected_symbols": [],
+    "expected_files": [],
+    "should_abstain": true
+  }
+]
